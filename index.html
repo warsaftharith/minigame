@@ -1,0 +1,548 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Snake Game Modern</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(34,197,94,0.2), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(59,130,246,0.2), transparent 30%),
+        #020617;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+    }
+
+    .glass {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .pulse-food {
+      animation: pulseFood 1s infinite;
+    }
+
+    @keyframes pulseFood {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.2);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .floating {
+      animation: floating 3s ease-in-out infinite;
+    }
+
+    @keyframes floating {
+      0%,100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center text-white p-4">
+
+  <div class="absolute inset-0 overflow-hidden pointer-events-none">
+    <div class="w-72 h-72 bg-green-500/20 blur-3xl rounded-full absolute -top-20 -left-20 floating"></div>
+    <div class="w-72 h-72 bg-blue-500/20 blur-3xl rounded-full absolute -bottom-20 -right-20 floating"></div>
+  </div>
+
+  <div class="relative z-10 w-full max-w-6xl grid lg:grid-cols-[320px_1fr] gap-6">
+
+    <!-- Sidebar -->
+    <div class="glass rounded-3xl p-6 shadow-2xl h-fit">
+      <div class="flex items-center gap-4 mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center text-3xl shadow-lg">
+          🐍
+        </div>
+
+        <div>
+          <h1 class="text-3xl font-bold">Snake Game</h1>
+          <p class="text-slate-300 text-sm">
+            Modern UI Edition
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-4 mb-6">
+
+        <div class="glass rounded-2xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-slate-400 text-sm">Score</p>
+            <h2 id="score" class="text-3xl font-bold text-green-400">0</h2>
+          </div>
+
+          <div class="text-4xl">🏆</div>
+        </div>
+
+        <div class="glass rounded-2xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-slate-400 text-sm">High Score</p>
+            <h2 id="highScore" class="text-3xl font-bold text-yellow-400">0</h2>
+          </div>
+
+          <div class="text-4xl">⭐</div>
+        </div>
+
+      </div>
+
+      <div class="space-y-3">
+
+        <button id="startBtn"
+          class="w-full py-4 rounded-2xl bg-gradient-to-r from-green-500 to-emerald-600 font-semibold text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-green-500/30">
+          ▶ Start Game
+        </button>
+
+        <button id="pauseBtn"
+          class="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-500 to-orange-500 font-semibold text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-yellow-500/30">
+          ⏸ Pause
+        </button>
+
+        <button id="restartBtn"
+          class="w-full py-4 rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-500 font-semibold text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-blue-500/30">
+          🔄 Restart
+        </button>
+
+      </div>
+
+      <div class="mt-8 glass rounded-2xl p-4">
+        <h3 class="font-semibold text-lg mb-3">🎮 Controls</h3>
+
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="bg-white/5 rounded-xl p-3 text-center">
+            ⬆️⬇️⬅️➡️<br>
+            Move
+          </div>
+
+          <div class="bg-white/5 rounded-xl p-3 text-center">
+            SPACE<br>
+            Pause
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 text-center text-slate-400 text-sm">
+        Built with Tailwind CDN ✨
+      </div>
+    </div>
+
+    <!-- Game Area -->
+    <div class="glass rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-bold">Arena</h2>
+          <p class="text-slate-400">Eat food and avoid walls!</p>
+        </div>
+
+        <div class="flex gap-3">
+          <div class="glass px-5 py-3 rounded-2xl">
+            Speed: <span id="speedText" class="font-bold text-green-400">1x</span>
+          </div>
+
+          <div class="glass px-5 py-3 rounded-2xl">
+            Status: <span id="statusText" class="font-bold text-blue-400">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative flex items-center justify-center">
+
+        <canvas
+          id="gameCanvas"
+          width="700"
+          height="700"
+          class="rounded-3xl border border-white/10 bg-slate-900 shadow-2xl max-w-full"
+        ></canvas>
+
+        <!-- Overlay -->
+        <div id="overlay"
+          class="absolute inset-0 flex items-center justify-center bg-black/50 rounded-3xl backdrop-blur-sm">
+
+          <div class="text-center px-6">
+            <div class="text-7xl mb-4 floating">🐍</div>
+
+            <h2 class="text-4xl font-bold mb-3">
+              Snake Game
+            </h2>
+
+            <p class="text-slate-300 mb-6 max-w-md">
+              Gunakan tombol arah keyboard untuk menggerakkan ular dan kumpulkan makanan sebanyak mungkin.
+            </p>
+
+            <button id="overlayStart"
+              class="px-8 py-4 rounded-2xl bg-gradient-to-r from-green-500 to-emerald-600 font-semibold text-lg hover:scale-105 transition-all shadow-xl shadow-green-500/30">
+              Start Playing
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const scoreEl = document.getElementById('score');
+    const highScoreEl = document.getElementById('highScore');
+    const speedText = document.getElementById('speedText');
+    const statusText = document.getElementById('statusText');
+
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const overlay = document.getElementById('overlay');
+    const overlayStart = document.getElementById('overlayStart');
+
+    const box = 25;
+    const rows = canvas.width / box;
+
+    let snake = [
+      { x: 10, y: 10 }
+    ];
+
+    let direction = 'RIGHT';
+    let nextDirection = 'RIGHT';
+
+    let food = generateFood();
+
+    let score = 0;
+    let highScore = localStorage.getItem('snakeHighScore') || 0;
+
+    let game;
+    let speed = 140;
+    let isPaused = false;
+    let isStarted = false;
+
+    highScoreEl.textContent = highScore;
+
+    function generateFood() {
+      return {
+        x: Math.floor(Math.random() * rows),
+        y: Math.floor(Math.random() * rows)
+      };
+    }
+
+    function drawRoundedRect(x, y, width, height, radius, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGrid() {
+      for (let i = 0; i < rows; i++) {
+        for (let j = 0; j < rows; j++) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+          ctx.strokeRect(i * box, j * box, box, box);
+        }
+      }
+    }
+
+    function drawSnake() {
+      snake.forEach((part, index) => {
+        const x = part.x * box;
+        const y = part.y * box;
+
+        if (index === 0) {
+          drawRoundedRect(x + 2, y + 2, box - 4, box - 4, 8, '#22c55e');
+
+          ctx.fillStyle = 'white';
+          ctx.beginPath();
+          ctx.arc(x + 8, y + 9, 2, 0, Math.PI * 2);
+          ctx.arc(x + 17, y + 9, 2, 0, Math.PI * 2);
+          ctx.fill();
+
+        } else {
+          drawRoundedRect(x + 3, y + 3, box - 6, box - 6, 6, '#16a34a');
+        }
+      });
+    }
+
+    function drawFood() {
+      const x = food.x * box;
+      const y = food.y * box;
+
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 20;
+
+      drawRoundedRect(x + 4, y + 4, box - 8, box - 8, 8, '#ef4444');
+
+      ctx.shadowBlur = 0;
+    }
+
+    function moveSnake() {
+      direction = nextDirection;
+
+      const head = { ...snake[0] };
+
+      switch(direction) {
+        case 'UP':
+          head.y--;
+          break;
+        case 'DOWN':
+          head.y++;
+          break;
+        case 'LEFT':
+          head.x--;
+          break;
+        case 'RIGHT':
+          head.x++;
+          break;
+      }
+
+      // Wall collision
+      if (
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= rows ||
+        head.y >= rows
+      ) {
+        gameOver();
+        return;
+      }
+
+      // Self collision
+      for (let i = 0; i < snake.length; i++) {
+        if (snake[i].x === head.x && snake[i].y === head.y) {
+          gameOver();
+          return;
+        }
+      }
+
+      snake.unshift(head);
+
+      // Eat food
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        scoreEl.textContent = score;
+
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('snakeHighScore', highScore);
+          highScoreEl.textContent = highScore;
+        }
+
+        food = generateFood();
+
+        // Speed up
+        if (speed > 60) {
+          speed -= 3;
+          speedText.textContent = `${Math.round((140 / speed)).toFixed(1)}x`;
+
+          restartLoop();
+        }
+
+      } else {
+        snake.pop();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Background
+      const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      gradient.addColorStop(0, '#0f172a');
+      gradient.addColorStop(1, '#020617');
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      drawGrid();
+      drawFood();
+      drawSnake();
+
+      moveSnake();
+    }
+
+    function startGame() {
+      if (isStarted) return;
+
+      overlay.style.display = 'none';
+
+      isStarted = true;
+      isPaused = false;
+
+      statusText.textContent = 'Playing';
+      statusText.className = 'font-bold text-green-400';
+
+      game = setInterval(draw, speed);
+    }
+
+    function restartLoop() {
+      clearInterval(game);
+      game = setInterval(draw, speed);
+    }
+
+    function pauseGame() {
+      if (!isStarted) return;
+
+      if (isPaused) {
+        game = setInterval(draw, speed);
+
+        statusText.textContent = 'Playing';
+        statusText.className = 'font-bold text-green-400';
+
+        pauseBtn.innerHTML = '⏸ Pause';
+
+      } else {
+        clearInterval(game);
+
+        statusText.textContent = 'Paused';
+        statusText.className = 'font-bold text-yellow-400';
+
+        pauseBtn.innerHTML = '▶ Resume';
+      }
+
+      isPaused = !isPaused;
+    }
+
+    function restartGame() {
+      clearInterval(game);
+
+      snake = [{ x: 10, y: 10 }];
+      direction = 'RIGHT';
+      nextDirection = 'RIGHT';
+      food = generateFood();
+
+      score = 0;
+      scoreEl.textContent = score;
+
+      speed = 140;
+      speedText.textContent = '1x';
+
+      isPaused = false;
+      isStarted = false;
+
+      statusText.textContent = 'Ready';
+      statusText.className = 'font-bold text-blue-400';
+
+      pauseBtn.innerHTML = '⏸ Pause';
+
+      overlay.style.display = 'flex';
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function gameOver() {
+      clearInterval(game);
+
+      statusText.textContent = 'Game Over';
+      statusText.className = 'font-bold text-red-400';
+
+      overlay.style.display = 'flex';
+
+      overlay.innerHTML = `
+        <div class="text-center px-6">
+          <div class="text-7xl mb-4">💀</div>
+
+          <h2 class="text-5xl font-bold mb-4 text-red-400">
+            Game Over
+          </h2>
+
+          <p class="text-xl mb-2">
+            Final Score: <span class="font-bold text-green-400">${score}</span>
+          </p>
+
+          <p class="text-slate-300 mb-6">
+            High Score: ${highScore}
+          </p>
+
+          <button onclick="restartGame()"
+            class="px-8 py-4 rounded-2xl bg-gradient-to-r from-green-500 to-emerald-600 font-semibold text-lg hover:scale-105 transition-all shadow-xl shadow-green-500/30">
+            Play Again
+          </button>
+        </div>
+      `;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+
+      if (key === 'arrowup' && direction !== 'DOWN') {
+        nextDirection = 'UP';
+      }
+
+      if (key === 'arrowdown' && direction !== 'UP') {
+        nextDirection = 'DOWN';
+      }
+
+      if (key === 'arrowleft' && direction !== 'RIGHT') {
+        nextDirection = 'LEFT';
+      }
+
+      if (key === 'arrowright' && direction !== 'LEFT') {
+        nextDirection = 'RIGHT';
+      }
+
+      if (key === ' ') {
+        pauseGame();
+      }
+    });
+
+    startBtn.addEventListener('click', () => {
+      startGame();
+    });
+
+    overlayStart.addEventListener('click', () => {
+      startGame();
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      pauseGame();
+    });
+
+    restartBtn.addEventListener('click', () => {
+      location.reload();
+    });
+
+    // Initial render
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  </script>
+</body>
+</html>

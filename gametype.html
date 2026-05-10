@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Typing Rush Indonesia</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+
+    *{
+      font-family:'Space Grotesk',sans-serif;
+      box-sizing:border-box;
+    }
+
+    body{
+      overflow:hidden;
+    }
+
+    .glass{
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.08);
+      backdrop-filter:blur(14px);
+    }
+
+    .word{
+      position:relative;
+    }
+
+    .char{
+      transition:color .05s;
+    }
+
+    .correct{
+      color:#22c55e;
+    }
+
+    .wrong{
+      color:#ef4444;
+      background:rgba(239,68,68,.15);
+      border-radius:4px;
+    }
+
+    .active-word::after{
+      content:"";
+      position:absolute;
+      left:0;
+      bottom:-8px;
+      width:100%;
+      height:3px;
+      border-radius:999px;
+      background:linear-gradient(to right,#06b6d4,#6366f1);
+    }
+
+    .caret{
+      position:absolute;
+      width:2px;
+      height:38px;
+      background:white;
+      border-radius:999px;
+      animation:blink .8s infinite;
+      z-index:999;
+      pointer-events:none;
+      will-change:transform;
+    }
+
+    @keyframes blink{
+      50%{
+        opacity:0;
+      }
+    }
+
+    ::selection{
+      background:#6366f1;
+      color:white;
+    }
+
+  </style>
+</head>
+
+<body class="bg-[#070b17] text-white min-h-screen flex items-center justify-center p-5">
+
+  <!-- BG -->
+  <div class="absolute inset-0 overflow-hidden">
+
+    <div class="absolute -top-40 -left-40 w-[500px] h-[500px] bg-cyan-500/20 blur-[120px] rounded-full"></div>
+
+    <div class="absolute bottom-0 right-0 w-[500px] h-[500px] bg-indigo-500/20 blur-[120px] rounded-full"></div>
+
+  </div>
+
+  <div class="relative z-10 w-full max-w-6xl">
+
+    <!-- HEADER -->
+    <div class="flex flex-wrap gap-5 justify-between items-center mb-8">
+
+      <div>
+
+        <h1 class="text-5xl font-bold bg-gradient-to-r from-cyan-400 to-indigo-400 text-transparent bg-clip-text">
+          Typing Rush
+        </h1>
+
+        <p class="text-slate-400 mt-2">
+          Tes kecepatan mengetik bahasa Indonesia
+        </p>
+
+      </div>
+
+      <!-- STATS -->
+      <div class="flex flex-wrap gap-4">
+
+        <div class="glass px-5 py-4 rounded-2xl min-w-[120px]">
+
+          <p class="text-slate-400 text-sm">WPM</p>
+
+          <h2 id="wpm" class="text-3xl font-bold">0</h2>
+
+        </div>
+
+        <div class="glass px-5 py-4 rounded-2xl min-w-[120px]">
+
+          <p class="text-slate-400 text-sm">Accuracy</p>
+
+          <h2 id="accuracy" class="text-3xl font-bold">100%</h2>
+
+        </div>
+
+        <div class="glass px-5 py-4 rounded-2xl min-w-[120px]">
+
+          <p class="text-slate-400 text-sm">Timer</p>
+
+          <h2 id="timer" class="text-3xl font-bold">60</h2>
+
+        </div>
+
+        <div class="glass px-5 py-4 rounded-2xl min-w-[180px]">
+
+          <p class="text-slate-400 text-sm mb-2">
+            Durasi
+          </p>
+
+          <select
+            id="timeSelect"
+            class="bg-[#111827] border border-white/10 rounded-xl px-4 py-2 outline-none w-full text-white"
+          >
+            <option value="15">15 Detik</option>
+            <option value="30">30 Detik</option>
+            <option value="60" selected>60 Detik</option>
+            <option value="120">120 Detik</option>
+          </select>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- GAME -->
+    <div class="glass rounded-3xl p-8 relative overflow-hidden">
+
+      <!-- WRAPPER -->
+      <div
+        id="wordsWrapper"
+        class="relative h-[320px] overflow-hidden"
+      >
+
+        <!-- WORDS -->
+        <div
+          id="words"
+          class="absolute top-0 left-0 text-2xl md:text-3xl leading-[4rem] flex flex-wrap gap-x-4 gap-y-3 text-slate-500 select-none will-change-transform"
+        ></div>
+
+        <!-- CARET -->
+        <div id="caret" class="caret"></div>
+
+      </div>
+
+      <!-- HIDDEN INPUT -->
+      <input
+        id="hiddenInput"
+        type="text"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        class="absolute opacity-0 pointer-events-none"
+        autofocus
+      />
+
+      <!-- FOOTER -->
+      <div class="mt-8 flex justify-between items-center flex-wrap gap-4">
+
+        <p class="text-slate-400">
+          Ketik untuk memulai permainan...
+        </p>
+
+        <button
+          id="restartBtn"
+          class="bg-gradient-to-r from-cyan-500 to-indigo-500 px-6 py-3 rounded-2xl font-semibold hover:scale-105 active:scale-95 transition"
+        >
+          Restart
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+
+    // =========================
+    // DICTIONARY
+    // =========================
+
+    const dictionary = [
+      "saya","belajar","javascript","indonesia","programmer","website",
+      "frontend","backend","database","internet","komputer","monitor",
+      "keyboard","teknologi","rumah","kantor","makanan","minuman",
+      "gunung","pantai","matahari","bulan","langit","developer",
+      "cepat","fokus","mengetik","kecepatan","random","aplikasi",
+      "server","jaringan","desain","musik","mobil","motor","teman",
+      "keluarga","bermain","olahraga","basket","sepakbola","renang",
+      "tailwind","react","typescript","coding","pemrograman","framework",
+      "hebat","semangat","berhasil","kucing","anjing","universitas"
+    ];
+
+    // =========================
+    // ELEMENTS
+    // =========================
+
+    const wordsWrapper = document.getElementById("wordsWrapper");
+    const wordsEl = document.getElementById("words");
+
+    const inputEl = document.getElementById("hiddenInput");
+
+    const timerEl = document.getElementById("timer");
+    const wpmEl = document.getElementById("wpm");
+    const accuracyEl = document.getElementById("accuracy");
+
+    const restartBtn = document.getElementById("restartBtn");
+    const caret = document.getElementById("caret");
+    const timeSelect = document.getElementById("timeSelect");
+
+    // =========================
+    // STATE
+    // =========================
+
+    let words = [];
+
+    let currentWordIndex = 0;
+    let currentCharIndex = 0;
+
+    let selectedTime = 60;
+    let timeLeft = 60;
+
+    let timer = null;
+    let started = false;
+
+    let totalTyped = 0;
+    let totalCorrect = 0;
+
+    // =========================
+    // GENERATE WORDS
+    // =========================
+
+    function generateWords(count = 120){
+
+      const arr = [];
+
+      for(let i = 0; i < count; i++){
+
+        arr.push(
+          dictionary[
+            Math.floor(Math.random() * dictionary.length)
+          ]
+        );
+
+      }
+
+      return arr;
+
+    }
+
+    // =========================
+    // RENDER WORDS
+    // =========================
+
+    function renderWords(){
+
+      wordsEl.innerHTML = "";
+
+      words.forEach((word,index)=>{
+
+        const wordDiv = document.createElement("div");
+
+        wordDiv.className = "word";
+
+        if(index === currentWordIndex){
+          wordDiv.classList.add("active-word");
+        }
+
+        [...word].forEach(char=>{
+
+          const span = document.createElement("span");
+
+          span.innerText = char;
+          span.classList.add("char");
+
+          wordDiv.appendChild(span);
+
+        });
+
+        wordsEl.appendChild(wordDiv);
+
+      });
+
+      moveCaret();
+
+    }
+
+    // =========================
+    // MOVE CARET
+    // =========================
+
+    function moveCaret(){
+
+      const activeWord =
+        document.querySelectorAll(".word")[currentWordIndex];
+
+      if(!activeWord) return;
+
+      const chars =
+        activeWord.querySelectorAll(".char");
+
+      let target;
+
+      if(currentCharIndex < chars.length){
+
+        target = chars[currentCharIndex];
+
+      }else{
+
+        target = chars[chars.length - 1];
+
+      }
+
+      if(!target) return;
+
+      const wrapperRect =
+        wordsWrapper.getBoundingClientRect();
+
+      const rect =
+        target.getBoundingClientRect();
+
+      let left =
+        rect.left - wrapperRect.left;
+
+      let top =
+        rect.top - wrapperRect.top;
+
+      if(currentCharIndex >= chars.length){
+
+        left += rect.width + 3;
+
+      }
+
+      // AUTO SCROLL
+      const scrollOffset =
+        Math.max(0, top - 120);
+
+      wordsEl.style.transform =
+        `translate3d(0,-${scrollOffset}px,0)`;
+
+      caret.style.transform =
+        `translate3d(${left}px,${top - scrollOffset}px,0)`;
+
+    }
+
+    // =========================
+    // TIMER
+    // =========================
+
+    function startTimer(){
+
+      started = true;
+
+      timer = setInterval(()=>{
+
+        timeLeft--;
+
+        timerEl.innerText = timeLeft;
+
+        calculateStats();
+
+        if(timeLeft <= 0){
+
+          clearInterval(timer);
+
+          inputEl.blur();
+
+          setTimeout(()=>{
+
+            alert(
+              `Waktu habis!\n\n` +
+              `WPM: ${wpmEl.innerText}\n` +
+              `Accuracy: ${accuracyEl.innerText}`
+            );
+
+            resetGame();
+
+          },100);
+
+        }
+
+      },1000);
+
+    }
+
+    // =========================
+    // STATS
+    // =========================
+
+    function calculateStats(){
+
+      const elapsedMinutes =
+        (selectedTime - timeLeft) / 60;
+
+      const wpm =
+        elapsedMinutes > 0
+        ? Math.round((totalCorrect / 5) / elapsedMinutes)
+        : 0;
+
+      const accuracy =
+        totalTyped > 0
+        ? Math.round((totalCorrect / totalTyped) * 100)
+        : 100;
+
+      wpmEl.innerText = wpm;
+      accuracyEl.innerText = accuracy + "%";
+
+    }
+
+    // =========================
+    // RESET GAME
+    // =========================
+
+    function resetGame(){
+
+      clearInterval(timer);
+
+      words = generateWords();
+
+      currentWordIndex = 0;
+      currentCharIndex = 0;
+
+      totalTyped = 0;
+      totalCorrect = 0;
+
+      started = false;
+
+      timeLeft = selectedTime;
+
+      timerEl.innerText = selectedTime;
+
+      wpmEl.innerText = "0";
+      accuracyEl.innerText = "100%";
+
+      inputEl.value = "";
+
+      wordsEl.style.transform =
+        "translate3d(0,0,0)";
+
+      renderWords();
+
+      inputEl.focus();
+
+    }
+
+    // =========================
+    // HANDLE TYPING
+    // =========================
+
+    function handleTyping(){
+
+      const typed = inputEl.value;
+
+      const activeWord =
+        document.querySelectorAll(".word")[currentWordIndex];
+
+      if(!activeWord) return;
+
+      const chars =
+        activeWord.querySelectorAll(".char");
+
+      currentCharIndex = typed.length;
+
+      chars.forEach((charEl,index)=>{
+
+        charEl.classList.remove(
+          "correct",
+          "wrong"
+        );
+
+        if(index < typed.length){
+
+          const typedChar =
+            typed[index];
+
+          const actualChar =
+            charEl.innerText;
+
+          if(typedChar === actualChar){
+
+            charEl.classList.add("correct");
+
+          }else{
+
+            charEl.classList.add("wrong");
+
+          }
+
+        }
+
+      });
+
+      moveCaret();
+
+    }
+
+    // =========================
+    // INPUT
+    // =========================
+
+    inputEl.addEventListener("input",()=>{
+
+      if(!started){
+        startTimer();
+      }
+
+      const typed = inputEl.value;
+
+      handleTyping();
+
+      // NEXT WORD
+      if(typed.endsWith(" ")){
+
+        const cleanTyped =
+          typed.trim();
+
+        const currentWord =
+          words[currentWordIndex];
+
+        totalTyped += currentWord.length;
+
+        for(let i = 0; i < currentWord.length; i++){
+
+          if(cleanTyped[i] === currentWord[i]){
+
+            totalCorrect++;
+
+          }
+
+        }
+
+        calculateStats();
+
+        const allWords =
+          document.querySelectorAll(".word");
+
+        if(allWords[currentWordIndex]){
+
+          allWords[currentWordIndex]
+            .classList.remove("active-word");
+
+        }
+
+        currentWordIndex++;
+
+        currentCharIndex = 0;
+
+        // AUTO ADD WORDS
+        if(currentWordIndex > words.length - 20){
+
+          const newWords =
+            generateWords(60);
+
+          words.push(...newWords);
+
+          renderWords();
+
+        }
+
+        const updatedWords =
+          document.querySelectorAll(".word");
+
+        if(updatedWords[currentWordIndex]){
+
+          updatedWords[currentWordIndex]
+            .classList.add("active-word");
+
+        }
+
+        inputEl.value = "";
+
+        moveCaret();
+
+      }
+
+    });
+
+    // =========================
+    // CHANGE TIMER
+    // =========================
+
+    timeSelect.addEventListener("change",()=>{
+
+      selectedTime =
+        Number(timeSelect.value);
+
+      resetGame();
+
+    });
+
+    // =========================
+    // RESTART
+    // =========================
+
+    restartBtn.addEventListener("click",()=>{
+
+      resetGame();
+
+    });
+
+    // =========================
+    // AUTO FOCUS
+    // =========================
+
+    document.addEventListener("keydown",()=>{
+
+      inputEl.focus();
+
+    });
+
+    // =========================
+    // RESIZE
+    // =========================
+
+    window.addEventListener("resize",()=>{
+
+      moveCaret();
+
+    });
+
+    // =========================
+    // START
+    // =========================
+
+    resetGame();
+
+  </script>
+
+</body>
+</html>
